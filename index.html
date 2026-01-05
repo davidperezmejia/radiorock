@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rock Radio | Player</title>
+  <style>
+    :root{
+      --bg:#0b0f14; --card:#111826; --muted:#8aa0b5; --text:#e8f1ff;
+      --accent:#1db954; --accent2:#2ee59d; --line:rgba(255,255,255,.08);
+      --shadow: 0 18px 60px rgba(0,0,0,.45);
+      --radius:18px;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background: radial-gradient(1200px 600px at 15% 10%, rgba(29,185,84,.20), transparent 55%),
+                  radial-gradient(900px 500px at 85% 20%, rgba(46,229,157,.16), transparent 60%),
+                  var(--bg);
+      color:var(--text);
+    }
+    .wrap{ max-width:1200px; margin:0 auto; padding:18px 16px 28px; }
+    header{ display:flex; gap:12px; align-items:center; justify-content:space-between; padding:10px 2px 18px; flex-wrap:wrap;}
+    .brand{ display:flex; align-items:center; gap:12px; }
+    .logo{
+      width:42px; height:42px; border-radius:14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 12px 30px rgba(29,185,84,.22);
+    }
+    .title h1{ margin:0; font-size:18px; letter-spacing:.3px; }
+    .title p{ margin:2px 0 0; color:var(--muted); font-size:13px; }
+    .searchbar{
+      display:flex; gap:10px; align-items:center;
+      background: rgba(255,255,255,.05);
+      border:1px solid var(--line);
+      border-radius: 999px;
+      padding:10px 12px;
+      min-width: 320px;
+      backdrop-filter: blur(10px);
+      flex: 1 1 320px;
+      max-width: 520px;
+    }
+    .searchbar input{
+      width:100%; border:0; outline:0; background:transparent;
+      color:var(--text); font-size:14px;
+    }
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:10px 12px; border-radius:999px;
+      background: rgba(255,255,255,.05);
+      border:1px solid var(--line);
+      color:var(--text); font-size:13px;
+      cursor:pointer; user-select:none;
+      backdrop-filter: blur(10px);
+      white-space:nowrap;
+    }
+    .pill[aria-pressed="true"]{ border-color: rgba(29,185,84,.55); box-shadow: 0 0 0 2px rgba(29,185,84,.12) inset; }
+
+    .grid{ display:grid; grid-template-columns: 1.25fr .75fr; gap:16px; }
+    @media (max-width: 980px){ .grid{ grid-template-columns: 1fr; } }
+
+    .panel{
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      backdrop-filter: blur(12px);
+    }
+    .panel .hd{
+      display:flex; align-items:center; justify-content:space-between;
+      padding:14px 14px 12px;
+      border-bottom:1px solid var(--line);
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .panel .hd h2{ margin:0; font-size:14px; color:var(--muted); font-weight:600; letter-spacing:.4px; text-transform:uppercase;}
+    .panel .bd{ padding:14px; }
+
+    .tabs{ display:flex; gap:8px; flex-wrap:wrap; }
+    .tab{ padding:8px 12px; border-radius:999px; border:1px solid var(--line); background: rgba(255,255,255,.04); cursor:pointer; font-size:13px; }
+    .tab.active{ border-color: rgba(29,185,84,.55); box-shadow: 0 0 0 2px rgba(29,185,84,.12) inset; }
+
+    .stations{
+      display:grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap:12px;
+    }
+    @media (max-width: 1100px){ .stations{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px){ .stations{ grid-template-columns: 1fr; } }
+
+    .card{
+      border-radius:16px;
+      padding:12px;
+      background: rgba(255,255,255,.03);
+      border:1px solid rgba(255,255,255,.08);
+      cursor:pointer;
+      transition: transform .12s ease, border-color .12s ease;
+      display:flex; gap:12px;
+      min-height: 92px;
+      align-items:center;
+    }
+    .card:hover{ transform: translateY(-2px); border-color: rgba(255,255,255,.16); }
+    .fav{
+      width:48px; height:48px; border-radius:14px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      overflow:hidden;
+      display:flex; align-items:center; justify-content:center;
+      flex: 0 0 auto;
+    }
+    .fav img{ width:100%; height:100%; object-fit:cover; display:block; }
+    .meta{ min-width:0; }
+    .name{ font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .sub{ font-size:12px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tags{ font-size:11px; color: rgba(255,255,255,.78); margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+    .now{ display:flex; flex-direction:column; gap:12px; }
+    .hero{ display:flex; gap:12px; align-items:center; }
+    .hero .pic{
+      width:62px; height:62px; border-radius:18px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      overflow:hidden;
+      flex: 0 0 auto;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .hero .pic img{ width:100%; height:100%; object-fit:cover; }
+    .hero .info{ min-width:0; }
+    .hero .info .song{ font-size:14px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .hero .info .album{ margin-top:2px; color:var(--muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .controls{ display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+    .btn{
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.05);
+      color: var(--text);
+      padding:10px 12px;
+      border-radius: 999px;
+      cursor:pointer;
+      user-select:none;
+      backdrop-filter: blur(10px);
+    }
+    .btn.primary{
+      border-color: rgba(29,185,84,.55);
+      background: linear-gradient(135deg, rgba(29,185,84,.22), rgba(46,229,157,.14));
+    }
+    .bar{
+      height:10px; background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:999px; overflow:hidden; cursor:pointer;
+    }
+    .bar > div{ height:100%; width:0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+    .time{ display:flex; justify-content:space-between; color:var(--muted); font-size:12px; }
+    .status{ color:var(--muted); font-size:13px; padding:10px 14px; border-top:1px solid var(--line); }
+    a.link{ color: var(--accent2); text-decoration:none; }
+    a.link:hover{ text-decoration:underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div class="title">
+          <h1>Rock Radio</h1>
+          <p>Gratis (Radio Browser): Rock en español e inglés, shuffle y búsqueda</p>
+        </div>
+      </div>
+
+      <div class="searchbar" title="Buscar emisora / país / tags">
+        <span style="color:var(--muted);font-size:12px;">Buscar</span>
+        <input id="q" placeholder="Ej: rock, mexico, classic, indie…" />
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <div id="shuffleBtn" class="pill" role="button" aria-pressed="false">Shuffle</div>
+        <div id="reloadBtn" class="pill" role="button" aria-pressed="false">Recargar</div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="panel">
+        <div class="hd">
+          <h2>Emisoras</h2>
+          <div class="tabs">
+            <div class="tab active" data-mode="es">Rock (ES)</div>
+            <div class="tab" data-mode="en">Rock (EN)</div>
+            <div class="tab" data-mode="mix">Rock (Mix)</div>
+          </div>
+          <div id="count" style="color:var(--muted);font-size:12px;">—</div>
+        </div>
+        <div class="bd">
+          <div class="stations" id="stations"></div>
+        </div>
+        <div class="status" id="statusLeft">Cargando…</div>
+      </section>
+
+      <aside class="panel">
+        <div class="hd">
+          <h2>Reproductor</h2>
+          <div style="color:var(--muted);font-size:12px;" id="apiInfo">—</div>
+        </div>
+        <div class="bd">
+          <div class="now">
+            <div class="hero">
+              <div class="pic" id="pic">
+                <img id="picImg" alt="Favicon" />
+              </div>
+              <div class="info">
+                <div class="song" id="nowName">Selecciona una emisora</div>
+                <div class="album" id="nowMeta">Rock ES / EN</div>
+                <div class="album" id="nowHome"></div>
+              </div>
+            </div>
+
+            <div class="controls">
+              <button class="btn" id="prev">Anterior</button>
+              <button class="btn primary" id="play">Play</button>
+              <button class="btn" id="next">Siguiente</button>
+            </div>
+
+            <div class="bar" id="bar" aria-label="Progreso"><div id="barFill"></div></div>
+            <div class="time"><div id="tcur">0:00</div><div id="tdur">0:00</div></div>
+
+            <audio id="audio" preload="none" crossorigin="anonymous"></audio>
+          </div>
+        </div>
+        <div class="status" id="statusRight">Listo.</div>
+      </aside>
+    </div>
+  </div>
+
+<script>
+  const UI = {
+    stations: document.getElementById("stations"),
+    statusLeft: document.getElementById("statusLeft"),
+    statusRight: document.getElementById("statusRight"),
+    count: document.getElementById("count"),
+    apiInfo: document.getElementById("apiInfo"),
+    q: document.getElementById("q"),
+    tabs: Array.from(document.querySelectorAll(".tab")),
+    shuffleBtn: document.getElementById("shuffleBtn"),
+    reloadBtn: document.getElementById("reloadBtn"),
+    nowName: document.getElementById("nowName"),
+    nowMeta: document.getElementById("nowMeta"),
+    nowHome: document.getElementById("nowHome"),
+    picImg: document.getElementById("picImg"),
+    audio: document.getElementById("audio"),
+    play: document.getElementById("play"),
+    prev: document.getElementById("prev"),
+    next: document.getElementById("next"),
+    bar: document.getElementById("bar"),
+    barFill: document.getElementById("barFill"),
+    tcur: document.getElementById("tcur"),
+    tdur: document.getElementById("tdur"),
+  };
+
+  let apiBase = "https://de1.api.radio-browser.info";
+  let mode = "es";
+  let shuffle = false;
+
+  let list = [];
+  let currentIndex = -1;
+
+  const USER_AGENT = "rock-radio-web/1.0";
+
+  function setStatus(side, msg){
+    (side === "left" ? UI.statusLeft : UI.statusRight).textContent = msg;
+  }
+
+  function fmtTime(s){
+    if (!isFinite(s) || s < 0) return "0:00";
+    const m = Math.floor(s/60);
+    const r = Math.floor(s%60);
+    return m + ":" + (r<10 ? "0"+r : r);
+  }
+
+  function pickRandom(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  async function fetchJson(url){
+    const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+    if (!res.ok) throw new Error(`HTTP ${res.status} en ${url}`);
+    return res.json();
+  }
+
+  async function chooseApiServer(){
+    try{
+      const servers = await fetchJson(`${apiBase}/json/servers`);
+      const names = (servers || [])
+        .map(s => s?.name)
+        .filter(Boolean)
+        .map(n => n.startsWith("http") ? n : `https://${n}`);
+      if (names.length){
+        apiBase = pickRandom(names);
+      }
+    } catch(e){
+      console.log("Usando servidor por defecto");
+    }
+    UI.apiInfo.textContent = apiBase.replace("https://","").replace("http://","");
+  }
+
+  function buildSearchUrl(){
+    const params = new URLSearchParams();
+    params.set("tag", "rock");
+    params.set("hidebroken", "true");
+    params.set("is_https", "true");
+    params.set("order", "clickcount");
+    params.set("reverse", "true");
+    params.set("limit", "120");
+    params.set("codec", "MP3");
+
+    if (mode === "es") params.set("language", "spanish");
+    if (mode === "en") params.set("language", "english");
+
+    return `${apiBase}/json/stations/search?${params.toString()}`;
+  }
+
+  function matchesFilter(st){
+    const term = UI.q.value.trim().toLowerCase();
+    if (!term) return true;
+    const blob = [
+      st?.name, st?.country, st?.state, st?.language, st?.tags, st?.codec
+    ].filter(Boolean).join(" ").toLowerCase();
+    return blob.includes(term);
+  }
+
+  function safeFavicon(url){
+    if (!url) return "";
+    if (location.protocol === "https:" && url.startsWith("http://")) return "";
+    return url;
+  }
+
+  function render(){
+    UI.stations.innerHTML = "";
+    const filtered = list.filter(matchesFilter);
+    UI.count.textContent = `${filtered.length} emisora(s)`;
+
+    if (!filtered.length){
+      UI.stations.innerHTML = `<div style="color:var(--muted);font-size:13px;">Sin resultados para el filtro actual.</div>`;
+      return;
+    }
+
+    for (const st of filtered){
+      const card = document.createElement("div");
+      card.className = "card";
+      card.onclick = () => playByUuid(st.stationuuid);
+
+      const fav = document.createElement("div");
+      fav.className = "fav";
+      const favUrl = safeFavicon(st.favicon);
+      fav.innerHTML = favUrl
+        ? `<img alt="icon" src="${favUrl}">`
+        : `<div style="color:var(--muted);font-size:11px;">ROCK</div>`;
+
+      const meta = document.createElement("div");
+      meta.className = "meta";
+
+      const name = document.createElement("div");
+      name.className = "name";
+      name.textContent = st.name || "Emisora";
+
+      const sub = document.createElement("div");
+      sub.className = "sub";
+      const parts = [];
+      if (st.country) parts.push(st.country);
+      if (st.bitrate) parts.push(`${st.bitrate}kbps`);
+      if (st.codec) parts.push(st.codec);
+      sub.textContent = parts.join(" • ") || "—";
+
+      const tags = document.createElement("div");
+      tags.className = "tags";
+      tags.textContent = (st.tags || "").slice(0, 80) || "rock";
+
+      meta.appendChild(name);
+      meta.appendChild(sub);
+      meta.appendChild(tags);
+
+      card.appendChild(fav);
+      card.appendChild(meta);
+      UI.stations.appendChild(card);
+    }
+  }
+
+  async function loadStations(){
+    setStatus("left", "Cargando emisoras…");
+    try{
+      const url = buildSearchUrl();
+      const data = await fetchJson(url);
+      list = Array.isArray(data) ? data : [];
+      setStatus("left", `Listo. Fuente: ${UI.apiInfo.textContent}`);
+      render();
+
+      if (list.length && currentIndex === -1){
+        await playByUuid(list[0].stationuuid);
+      }
+    } catch(e){
+      console.error(e);
+      setStatus("left", "No se pudo cargar. Prueba Recargar o cambia a otra pestaña.");
+    }
+  }
+
+  async function playByUuid(stationuuid){
+    if (!stationuuid) return;
+
+    const idx = list.findIndex(x => x.stationuuid === stationuuid);
+    if (idx >= 0) currentIndex = idx;
+
+    setStatus("right", "Abriendo stream…");
+
+    try{
+      const click = await fetchJson(`${apiBase}/json/url/${encodeURIComponent(stationuuid)}`);
+      const st = list[currentIndex] || {};
+      const url = click?.url || st?.url_resolved || st?.url;
+
+      if (!url) throw new Error("Sin URL reproducible");
+
+      UI.audio.src = url;
+      await UI.audio.play();
+
+      UI.play.textContent = "Pause";
+      UI.nowName.textContent = st.name || click?.name || "Reproduciendo";
+      UI.nowMeta.textContent = `${mode.toUpperCase()} • ${st.country || "—"} • ${st.codec || "—"} • ${st.bitrate || "—"}kbps`;
+      const home = st.homepage ? `<a class="link" target="_blank" rel="noopener" href="${st.homepage}">Abrir sitio</a>` : "";
+      UI.nowHome.innerHTML = home;
+
+      const favUrl = safeFavicon(st.favicon);
+      if (favUrl) UI.picImg.src = favUrl; else UI.picImg.removeAttribute("src");
+
+      setStatus("right", "Reproduciendo.");
+    } catch(e){
+      console.error(e);
+      setStatus("right", "No se pudo reproducir esta emisora. Prueba con otra.");
+    }
+  }
+
+  function nextIndex(){
+    if (!list.length) return -1;
+    if (shuffle){
+      if (list.length === 1) return 0;
+      let n = currentIndex;
+      while (n === currentIndex) n = Math.floor(Math.random()*list.length);
+      return n;
+    }
+    return (currentIndex + 1) % list.length;
+  }
+
+  function prevIndex(){
+    if (!list.length) return -1;
+    if (shuffle){
+      if (list.length === 1) return 0;
+      let n = currentIndex;
+      while (n === currentIndex) n = Math.floor(Math.random()*list.length);
+      return n;
+    }
+    return (currentIndex - 1 + list.length) % list.length;
+  }
+
+  function togglePlay(){
+    if (!UI.audio.src){
+      if (list[0]?.stationuuid) return playByUuid(list[0].stationuuid);
+      return;
+    }
+    if (UI.audio.paused){
+      UI.audio.play().then(()=> UI.play.textContent = "Pause")
+        .catch(()=> setStatus("right","El navegador bloqueó el play; toca Play nuevamente."));
+    } else {
+      UI.audio.pause();
+      UI.play.textContent = "Play";
+      setStatus("right","Pausado.");
+    }
+  }
+
+  UI.audio.addEventListener("timeupdate", ()=>{
+    const p = (UI.audio.currentTime / (UI.audio.duration || 1)) * 100;
+    UI.barFill.style.width = (isFinite(p) ? Math.max(0, Math.min(100, p)) : 0) + "%";
+    UI.tcur.textContent = fmtTime(UI.audio.currentTime);
+    UI.tdur.textContent = fmtTime(UI.audio.duration);
+  });
+
+  UI.bar.addEventListener("click", (e)=>{
+    if (!isFinite(UI.audio.duration) || UI.audio.duration <= 0) return;
+    const rect = UI.bar.getBoundingClientRect();
+    const ratio = (e.clientX - rect.left) / rect.width;
+    UI.audio.currentTime = ratio * UI.audio.duration;
+  });
+
+  UI.play.addEventListener("click", togglePlay);
+  UI.next.addEventListener("click", async ()=>{
+    const n = nextIndex(); if (n >= 0) await playByUuid(list[n].stationuuid);
+  });
+  UI.prev.addEventListener("click", async ()=>{
+    const n = prevIndex(); if (n >= 0) await playByUuid(list[n].stationuuid);
+  });
+
+  UI.shuffleBtn.addEventListener("click", ()=>{
+    shuffle = !shuffle;
+    UI.shuffleBtn.setAttribute("aria-pressed", shuffle ? "true" : "false");
+  });
+
+  UI.reloadBtn.addEventListener("click", async ()=>{
+    await chooseApiServer();
+    await loadStations();
+  });
+
+  UI.q.addEventListener("input", render);
+
+  UI.tabs.forEach(t => t.addEventListener("click", async ()=>{
+    UI.tabs.forEach(x => x.classList.remove("active"));
+    t.classList.add("active");
+    mode = t.dataset.mode;
+    currentIndex = -1;
+    await loadStations();
+  }));
+
+  UI.audio.addEventListener("ended", async ()=>{
+    const n = nextIndex(); if (n >= 0) await playByUuid(list[n].stationuuid);
+  });
+
+  (async function init(){
+    setStatus("left","Inicializando mirrors…");
+    await chooseApiServer();
+    await loadStations();
+  })();
+</script>
+</body>
+</html>
